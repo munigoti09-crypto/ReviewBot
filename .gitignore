@@ -1,0 +1,17 @@
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Test and lint caches
+.pytest_cache/
+.ruff_cache/
+
+# macOS files
+.DS_Store
+
+# Clean archives
+Code_Analysis_clean.zip
+*.zip
