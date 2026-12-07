@@ -4,7 +4,7 @@ An AI-powered command-line code review and developer assistant for Python projec
 
 ReviewBot combines:
 - **Static Analysis:** Ruff, Pylint, and Bandit
-- **AI Review & Fix Generation:** Google Gemini or OpenAI
+- **AI Review & Fix Generation:** Google Gemini
 - **Isolated Validation:** Safe temporary workspace checks (syntax + tests) before any file is modified
 - **Interactive AI Terminal UI:** Rich-powered interface where you can ask anything about a project or run automated reviews
 
@@ -15,7 +15,7 @@ ReviewBot combines:
 ### 1. Prerequisites
 - **Python 3.10+** installed ([python.org](https://www.python.org/downloads/))
 - **Git** installed ([git-scm.com](https://git-scm.com/))
-- A **Google Gemini API key** ([Google AI Studio](https://aistudio.google.com/)) or **OpenAI API key**
+- A **Google Gemini API key** ([Google AI Studio](https://aistudio.google.com/))
 
 ### 2. Clone the Repository
 ```bash
@@ -56,13 +56,12 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
-Open `.env` and add your API key:
+Open `.env` and add your Gemini API key:
 ```env
 LLM_PROVIDER=gemini
 GEMINI_API_KEY=your_gemini_api_key_here
 GEMINI_MODEL=gemini-2.5-flash
 ```
-*(To use OpenAI instead, set `LLM_PROVIDER=openai` and `OPENAI_API_KEY=...`.)*
 
 > **Tip:** Once `.env` is configured in the ReviewBot folder, ReviewBot automatically falls back to it even when you run the CLI inside other projects.
 

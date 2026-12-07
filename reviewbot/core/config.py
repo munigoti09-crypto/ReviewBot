@@ -17,10 +17,10 @@ except ImportError:
 
 @dataclass
 class LLMConfig:
-    """Configuration for LLM provider."""
-    provider: str = "openai"
+    """Configuration for Gemini LLM provider."""
+    provider: str = "gemini"
     api_key: str | None = None
-    model: str = "gpt-4o-mini"
+    model: str = "gemini-2.5-flash"
     base_url: str | None = None
     timeout: float = 30.0
     max_retries: int = 3
@@ -28,18 +28,11 @@ class LLMConfig:
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
-        """Load LLM configuration from environment variables."""
-        provider = os.getenv("LLM_PROVIDER", "openai").strip().lower()
-
-        if provider == "gemini":
-            api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or os.getenv("LLM_API_KEY")
-            model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
-            base_url = os.getenv("GEMINI_BASE_URL")
-        else:
-            # Default to openai (or compatible)
-            api_key = os.getenv("OPENAI_API_KEY") or os.getenv("LLM_API_KEY")
-            model = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip()
-            base_url = os.getenv("OPENAI_BASE_URL")
+        """Load Gemini LLM configuration from environment variables."""
+        provider = "gemini"
+        api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or os.getenv("LLM_API_KEY")
+        model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+        base_url = os.getenv("GEMINI_BASE_URL")
 
         try:
             timeout = float(os.getenv("LLM_TIMEOUT", "30.0"))

@@ -253,7 +253,4 @@ def get_llm_client(config: Optional[LLMConfig] = None) -> BaseLLMClient:
         Configured BaseLLMClient instance.
     """
     cfg = config or LLMConfig.from_env()
-
-    if cfg.provider == "gemini":
-        return GeminiLLMClient(cfg)
-    return OpenAILLMClient(cfg)
+    return GeminiLLMClient(cfg)
