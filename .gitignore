@@ -9,8 +9,10 @@ venv/
 .venv/
 ENV/
 
-# Testing & Coverage
+# Testing & Linters
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 
@@ -26,6 +28,7 @@ htmlcov/
 *.swp
 *.swo
 
-# OS
+# OS & Archives
 .DS_Store
 Thumbs.db
+*.zip

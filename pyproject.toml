@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reviewbot-cli"
+version = "0.1.0"
+description = "AI-powered command-line Python code review agent."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "ruff>=0.8.0",
+    "pylint>=3.0.0",
+    "bandit>=1.7.0",
+    "python-dotenv>=1.0.0",
+    "pydantic>=2.0.0",
+    "openai>=1.0.0",
+    "google-genai>=0.1.0",
+    "rich>=13.0.0",
+]
+
+[project.scripts]
+reviewbot = "reviewbot.cli.commands:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["reviewbot*"]

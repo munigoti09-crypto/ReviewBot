@@ -2,10 +2,15 @@
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
 try:
     from dotenv import load_dotenv
+
     load_dotenv()
+    _package_env = Path(__file__).resolve().parents[2] / ".env"
+    if _package_env.is_file():
+        load_dotenv(dotenv_path=_package_env, override=False)
 except ImportError:
     pass
 

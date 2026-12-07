@@ -1,133 +1,153 @@
-# ReviewBot CLI — Work 3: AI Review & Fix Agent
+# ReviewBot CLI
 
-Production-oriented, modular AI code repair and fixing engine for **ReviewBot CLI**.
+An AI-powered command-line code review and developer assistant for Python projects.
 
-ReviewBot CLI automatically analyzes Python code, detects bugs and security vulnerabilities, generates AI-powered fixes, validates those fixes, and produces reports.
-
-This module implements **Work 3 (AI Review & Fix Agent)**. It receives issues detected by static analysis (Work 2), uses an LLM to generate targeted code repairs, produces standard unified diff patches, and returns structured proposals to the validation engine (Work 4).
-
----
-
-## 1. Folder Structure
-
-```text
-reviewbot/
-├── __init__.py
-├── ai_agent/                     # WORK 3 IMPLEMENTATION
-│   ├── __init__.py               # Exports public interfaces
-│   ├── agent.py                  # Main orchestration & generate_fix()
-│   ├── fix_generator.py          # Response parsing, validation & ast syntax verification
-│   ├── llm_client.py             # Isolated provider abstraction (OpenAI, Gemini, Mock)
-│   ├── patch_builder.py          # Unified diff generation via difflib
-│   └── prompt_builder.py         # Prompt engineering & untrusted context sanitation
-├── core/
-│   ├── __init__.py
-│   ├── config.py                 # LLM configuration & env loader
-│   └── models.py                 # Shared data contracts (Issue, FixResult, FixStatus)
-└── utils/
-    ├── __init__.py
-    └── logger.py                 # Safe logging without credential leakage
-
-tests/
-├── __init__.py
-└── test_ai_agent.py              # Comprehensive unit tests with mocked LLM responses
-```
+ReviewBot combines:
+- **Static Analysis:** Ruff, Pylint, and Bandit
+- **AI Review & Fix Generation:** Google Gemini or OpenAI
+- **Isolated Validation:** Safe temporary workspace checks (syntax + tests) before any file is modified
+- **Interactive AI Terminal UI:** Rich-powered interface where you can ask anything about a project or run automated reviews
 
 ---
 
-## 2. Integration Contract
+## Beginner Setup Guide
 
-Work 3 exposes the exact required public integration function:
+### 1. Prerequisites
+- **Python 3.10+** installed ([python.org](https://www.python.org/downloads/))
+- **Git** installed ([git-scm.com](https://git-scm.com/))
+- A **Google Gemini API key** ([Google AI Studio](https://aistudio.google.com/)) or **OpenAI API key**
 
-```python
-from reviewbot.ai_agent.agent import generate_fix
-
-fixes = generate_fix(
-    issues=issues,
-    source_files=source_files,
-    feedback=feedback  # Optional retry feedback from Work 4
-)
+### 2. Clone the Repository
+```bash
+git clone https://github.com/munigoti09-crypto/ReviewBot.git
+cd reviewbot
 ```
 
-### Input Contract (from Work 2)
-
-```python
-issues = [
-    {
-        "file": "sample.py",
-        "line": 3,
-        "tool": "ruff",
-        "code": "F821",
-        "message": "Undefined name 'result'",
-        "severity": "error"
-    }
-]
-
-source_files = {
-    "sample.py": "value = 10\nprint(result)\n"
-}
+### 3. Create and Activate a Virtual Environment
+**Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
-### Output Contract (to Work 4)
-
-```python
-[
-    {
-        "file": "sample.py",
-        "issue_codes": ["F821"],
-        "explanation": "Replaced the undefined variable with the existing variable.",
-        "original_code": "value = 10\nprint(result)\n",
-        "fixed_code": "value = 10\nprint(value)\n",
-        "patch": "--- a/sample.py\n+++ b/sample.py\n@@ -1,2 +1,2 @@\n value = 10\n-print(result)\n+print(value)\n",
-        "status": "proposed"  # "proposed" | "unchanged" | "failed"
-    }
-]
+**macOS / Linux:**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 ```
 
----
-
-## 3. Key Design & Security Features
-
-1. **Zero Execution of Untrusted Code:** Generated code is never executed inside Work 3. Syntax validity is checked purely via `ast.parse()`.
-2. **Untrusted Data Sanitization:** Original source code, file contents, comments, and issue messages are strictly delimited and treated as passive untrusted data, preventing prompt injection attacks.
-3. **No Direct Disk Writes:** Work 3 never modifies repository files directly on disk. All changes are represented as string patches and proposals.
-4. **Path Traversal Protection:** Directory traversal attempts (e.g., `../`, `..\\`) are rejected before contacting any LLM.
-5. **Provider Isolation:** LLM provider implementations (OpenAI, Google Gemini) are isolated behind a common `BaseLLMClient` interface with exponential backoff, rate-limit retries, and timeout controls.
-6. **Graceful Batch Resilience:** A failure in fixing one file does not halt the processing of other files in the same batch.
-7. **Work 4 Retry Support:** Accepts optional `feedback` string from Work 4 validation tests, incorporating test failure details into retry prompts.
-
----
-
-## 4. Setup & Running Tests
-
-### Installation
-
+### 4. Install Dependencies & the CLI
 ```bash
 pip install -r requirements.txt
+pip install -e .
+```
+`pip install -e .` installs the `reviewbot` command in editable mode so you can use it from any project folder while your virtual environment is active.
+
+### 5. Add Your API Key
+Copy `.env.example` to `.env`:
+
+**Windows (PowerShell):**
+```powershell
+Copy-Item .env.example .env
 ```
 
-### Configuration
-
-Copy `.env.example` to `.env` and set your credentials:
-
+**macOS / Linux:**
 ```bash
 cp .env.example .env
 ```
 
-Available environment variables:
-- `LLM_PROVIDER`: `openai` (default) or `gemini`
-- `OPENAI_API_KEY`: API key for OpenAI / OpenAI-compatible endpoint
-- `OPENAI_MODEL`: Model name (default: `gpt-4o-mini`)
-- `OPENAI_BASE_URL`: Optional custom base URL (Ollama, vLLM, Azure, OpenRouter)
-- `GEMINI_API_KEY`: API key for Google Gemini
-- `GEMINI_MODEL`: Model name (default: `gemini-2.5-flash`)
-- `LLM_TIMEOUT`: Timeout in seconds (default: `30.0`)
-- `LLM_MAX_RETRIES`: Retry attempts for transient errors (default: `3`)
+Open `.env` and add your API key:
+```env
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-2.5-flash
+```
+*(To use OpenAI instead, set `LLM_PROVIDER=openai` and `OPENAI_API_KEY=...`.)*
 
-### Running Tests
+> **Tip:** Once `.env` is configured in the ReviewBot folder, ReviewBot automatically falls back to it even when you run the CLI inside other projects.
 
-All unit tests run offline using `MockLLMClient` without consuming API credits:
+---
+
+## Using ReviewBot in Your Terminal
+
+### Mode 1: Interactive AI Assistant (Default)
+Navigate to **any** Python project and run:
+```bash
+python -m reviewbot.cli
+```
+*(Or `reviewbot` if your Python `Scripts`/`bin` folder is on `PATH`.)*
+
+Inside the interactive assistant, you can **ask any question about the codebase** (architecture, bugs, functions, security, tests) or run built-in slash commands:
+
+| Slash Command | What it does |
+| :--- | :--- |
+| `/review` | Run static analysis, AI fixes, and validation on the whole project |
+| `/review <file>` | Review a specific Python file |
+| `/changes` | Review unstaged Git changes |
+| `/staged` | Review staged Git changes |
+| `/files` | List all indexed Python files |
+| `/clear` | Clear conversation history |
+| `/help` | Show available commands |
+| `/exit` | Exit the assistant |
+
+### Mode 2: Direct CLI Review Commands
+Run automated reviews directly without entering chat:
 
 ```bash
-python -m pytest tests/test_ai_agent.py -v
+# Review unstaged Git changes
+python -m reviewbot.cli --unstaged
+
+# Review staged Git changes before committing
+python -m reviewbot.cli --staged
+
+# Review a specific commit or branch range
+python -m reviewbot.cli --commit HEAD
+python -m reviewbot.cli --target main..feature
+
+# Review all Python files in a project
+python -m reviewbot.cli --all
+
+# Review a single file (skipping project test suite)
+python -m reviewbot.cli --all --file app.py --no-tests
+
+# Target another repository from anywhere
+python -m reviewbot.cli --all --repo /path/to/other-project
+
+# Save report as text or JSON
+python -m reviewbot.cli --all -o report.txt
+python -m reviewbot.cli --all --format json -o report.json
+```
+
+### All CLI Flags
+| Flag | Description |
+| :--- | :--- |
+| `--chat` | Launch the interactive AI assistant (default when no flags are given) |
+| `--unstaged` | Review unstaged Git changes |
+| `--staged` | Review staged Git changes (`git diff --staged`) |
+| `--commit <REV>` | Review changes in a specific commit |
+| `--target <RANGE>` | Review changes against a Git revision or range |
+| `--all` | Analyze all Python files in the project |
+| `--file <PATH>` | Restrict review to a single Python file |
+| `--repo <PATH>` | Path to the project or Git repository (default: `.`) |
+| `-o`, `--output <PATH>` | Save the generated report to a file |
+| `--format text\|json` | Output format (`text` or `json`) |
+| `--no-tests` | Skip running the project's test suite during validation |
+| `-v`, `--verbose` | Enable verbose diagnostic output |
+| `--version` | Show CLI version and exit |
+
+---
+
+## Troubleshooting
+
+- **`reviewbot` is not recognized in PowerShell:**
+  Use `python -m reviewbot.cli` instead, or add your Python `Scripts` directory (printed by `pip install -e .`) to your Windows User `PATH` and open a new terminal.
+- **`401 UNAUTHENTICATED` from Gemini:**
+  Double-check `GEMINI_API_KEY` in `.env` (it should be a valid Google AI Studio key starting with `AIza...` with no extra quotes or spaces).
+
+---
+
+## Running Tests
+
+```bash
+python -m pytest
 ```
