@@ -1,0 +1,1 @@
+"""ReviewBot CLI test suite."""
