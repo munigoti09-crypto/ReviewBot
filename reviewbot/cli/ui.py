@@ -89,6 +89,7 @@ def print_pipeline_stages(result: dict[str, Any]) -> None:
     total_issues = summary.get("total_issues", len(issues))
     fixes_proposed = summary.get("fixes_proposed", 0)
     fixes_validated = summary.get("fixes_validated", 0)
+    fixes_inconclusive = summary.get("fixes_inconclusive", 0)
     fixes_failed = summary.get("fixes_failed", 0)
 
     if total_issues == 0:
@@ -113,6 +114,11 @@ def print_pipeline_stages(result: dict[str, Any]) -> None:
         if fixes_failed == 0 and fixes_validated > 0:
             console.print(
                 f"[green]✓[/green] [bold]Fix validation[/bold]  [green]{fixes_validated} passed[/green]"
+            )
+        elif fixes_failed == 0 and fixes_inconclusive > 0:
+            console.print(
+                f"[yellow]![/yellow] [bold]Fix validation[/bold]  "
+                f"[yellow]{fixes_inconclusive} syntax ok (no tests found)[/yellow]"
             )
         elif fixes_failed > 0:
             console.print(
@@ -209,6 +215,9 @@ def print_fixes_and_validations(
         if val_status == "passed":
             badge = "[bold green]VALIDATED[/bold green]"
             border = "green"
+        elif val_status == "inconclusive":
+            badge = "[bold yellow]SYNTAX OK (NO TESTS)[/bold yellow]"
+            border = "yellow"
         elif fix_status == "unchanged":
             badge = "[dim]UNCHANGED[/dim]"
             border = "bright_black"
@@ -255,6 +264,7 @@ def print_final_summary(
     total_issues = summary.get("total_issues", 0)
     fixes_proposed = summary.get("fixes_proposed", 0)
     fixes_validated = summary.get("fixes_validated", 0)
+    fixes_inconclusive = summary.get("fixes_inconclusive", 0)
     fixes_failed = summary.get("fixes_failed", 0)
 
     table = Table(box=None, show_header=False, pad_edge=False, padding=(0, 2))
@@ -265,6 +275,8 @@ def print_final_summary(
     table.add_row("Issues detected", f"[yellow]{total_issues}[/yellow]" if total_issues else "[green]0[/green]")
     table.add_row("Fixes proposed", str(fixes_proposed))
     table.add_row("Validations passed", f"[green]{fixes_validated}[/green]")
+    if fixes_inconclusive:
+        table.add_row("Syntax ok (no tests)", f"[yellow]{fixes_inconclusive}[/yellow]")
     table.add_row("Validations failed", f"[red]{fixes_failed}[/red]" if fixes_failed else "0")
     if output_path:
         table.add_row("Report saved", f"[cyan]{output_path}[/cyan]")
@@ -290,7 +302,7 @@ def get_validated_fixes(
     passed_files = {
         str(_validation_to_dict(v).get("file_path", ""))
         for v in validation_results
-        if str(_validation_to_dict(v).get("status", "")).lower() == "passed"
+        if str(_validation_to_dict(v).get("status", "")).lower() in ("passed", "inconclusive")
     }
     return [
         f

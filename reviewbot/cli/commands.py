@@ -293,8 +293,18 @@ def main(argv: Optional[List[str]] = None) -> int:
         from reviewbot.validation.validator import apply_fix
 
         for fix in validated_fixes:
-            apply_fix(proposed_fix=fix, project_root=repo_path, interactive=False)
-            ui.console.print(f"[green]✓ Applied fix to {fix.get('file')}[/green]")
+            apply_res = apply_fix(
+                proposed_fix=fix,
+                project_root=repo_path,
+                confirm=lambda _diff: True,
+                backup=False,
+            )
+            if apply_res.applied:
+                applied_path = os.path.abspath(os.path.join(repo_path, str(fix.get("file", ""))))
+                ui.console.print(f"[green]✓ Applied fix to {applied_path}[/green]")
+            else:
+                msg = getattr(apply_res, "message", None) or f"Could not apply fix to {fix.get('file')}"
+                ui.print_error(msg)
 
     return 0
 

@@ -93,3 +93,38 @@ def test_interactive_chat_answers_question_and_exits(tmp_path: Path, capsys):
     assert "def greet()" in user_prompt
     captured = capsys.readouterr()
     assert "greet()" in captured.out
+
+
+def test_cli_applies_confirmed_fix_to_disk(tmp_path: Path):
+    target = tmp_path / "helo.py"
+    target.write_bytes(b'print("hello)\n')
+    fix = {
+        "file": "helo.py",
+        "original_code": 'print("hello)\n',
+        "fixed_code": 'print("hello")\n',
+        "patch": "",
+        "explanation": "Closed quote",
+        "status": "proposed",
+    }
+    fake_result = {
+        "files": ["helo.py"],
+        "issues": [],
+        "fixes": [fix],
+        "validation_results": [{"file_path": "helo.py", "status": "inconclusive"}],
+        "report": "",
+        "summary": {
+            "total_issues": 1,
+            "fixes_proposed": 1,
+            "fixes_validated": 0,
+            "fixes_inconclusive": 1,
+            "fixes_failed": 0,
+        },
+    }
+    with (
+        patch("reviewbot.core.pipeline.run_pipeline", return_value=fake_result),
+        patch("reviewbot.cli.ui.confirm_apply_fixes", return_value=True),
+    ):
+        exit_code = main(["--all", "--repo", str(tmp_path)])
+
+    assert exit_code == 0
+    assert target.read_bytes() == b'print("hello")\n'

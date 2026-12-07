@@ -124,7 +124,7 @@ def run_pipeline(
             )
 
             attempt = 0
-            while val_result.status != "passed" and attempt < max_retries:
+            while val_result.status in ("failed", "error") and attempt < max_retries:
                 attempt += 1
                 logger.info(
                     "Validation failed for '%s' (attempt %d/%d); retrying AI fix...",
@@ -166,7 +166,8 @@ def run_pipeline(
 
     fixes_proposed = sum(1 for f in fixes if f.get("status") == "proposed")
     fixes_validated = sum(1 for v in validation_results if v.status == "passed")
-    fixes_failed = sum(1 for v in validation_results if v.status != "passed")
+    fixes_inconclusive = sum(1 for v in validation_results if v.status == "inconclusive")
+    fixes_failed = sum(1 for v in validation_results if v.status in ("failed", "error"))
 
     metadata = {
         "repository": str(repo_root),
@@ -175,6 +176,7 @@ def run_pipeline(
         "missing_tool_warnings": len(missing_tools),
         "fixes_proposed": fixes_proposed,
         "fixes_validated": fixes_validated,
+        "fixes_inconclusive": fixes_inconclusive,
         "fixes_failed": fixes_failed,
     }
 
@@ -196,6 +198,7 @@ def run_pipeline(
             "total_issues": len(actionable_issues),
             "fixes_proposed": fixes_proposed,
             "fixes_validated": fixes_validated,
+            "fixes_inconclusive": fixes_inconclusive,
             "fixes_failed": fixes_failed,
         },
     }
